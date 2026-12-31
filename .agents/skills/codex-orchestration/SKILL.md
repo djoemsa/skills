@@ -94,6 +94,14 @@ hidden and redirect verbose JSONL, stdout and stderr to separate files under the
 worker reasoning into the visible window. Read bounded excerpts only to diagnose a concrete
 failure; leave the complete evidence on disk.
 
+Keep the main Codex conversation quiet too. Do not narrate routine reads, commands, polling or
+file operations. Avoid printing whole files, full diffs, command transcripts or worker reports
+into the conversation. Inspect only the relevant sections and ask tools for concise results such
+as status, counts, check outcomes or a short failure excerpt. Store detailed proof in the task
+files and link to it from status. Send a user-facing update only for a meaningful milestone,
+decision, failure or blocker, then give a concise final summary. The orchestration record is for
+tracking the project; it should not become a transcript of the orchestration mechanics.
+
 Maintain one compact `status.md` per task with the current stage, worker role and state, last
 meaningful progress time, next action, blocker if any, and links or paths to the plan, review and
 evidence. Update it at stage transitions and meaningful progress, not for every event or timer
