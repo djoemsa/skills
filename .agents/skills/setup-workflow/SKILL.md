@@ -1,0 +1,61 @@
+---
+name: setup-workflow
+description: Set up an opt-in, project-scoped Codex workflow by selecting and installing only relevant skills and adding concise project instructions. Use when the user asks to prepare a repository for this skills pack.
+---
+
+# Set up a project workflow
+
+Use this skill only when the user asks to set up or adapt a project's workflow. The pack is a
+library of optional capabilities. Do not enable orchestration or install every skill by default.
+
+## Inspect and select
+
+1. Inspect the project root, its `AGENTS.md` files, `.agents/skills/` and Git status. Preserve
+   existing instructions, skills and user changes.
+2. Read the task request and choose only the skills that support the requested project workflow.
+   Ask a concise question only if an unresolved choice would change whether workers are launched
+   or files are installed.
+3. Keep orchestration disabled unless the user explicitly asks for isolated planner, implementer
+   and reviewer sessions. A landing page or other ordinary task does not enable orchestration by
+   itself.
+
+| Skill | Install when |
+| --- | --- |
+| `codex-orchestration` | The user explicitly wants the context-isolated multi-stage worker workflow. |
+| `setup-codebase-harness` | The project needs a repeatable agent-ready run and verification setup. |
+| `new-loop` | The user wants recurring or resumable work with durable project state. |
+| `agent-context-audit` | The project needs its agent instructions reviewed or improved. |
+| `git-workflow` | The project should adopt this pack's branch, commit, integration and push conventions. |
+| `e2e-screenshots` | Browser E2E or visual evidence is part of the requested project workflow. |
+
+## Find the source and install selected skills
+
+Use this skill's sibling skill directories as the source when they are present. Otherwise use the
+user-provided or already available checkout of `djoemsa/skills`. Do not fetch or install from a
+different source without authorization. If no source is available, report that and ask for the
+pack checkout path.
+
+Copy only selected complete skill folders into the project's `.agents/skills/<skill-name>/`.
+Never overwrite an existing destination. If a selected skill already exists, inspect it and keep
+the project version; report any difference for the user to resolve. Do not install these skills in
+another user's global directory from this workflow.
+
+## Record the project's choice
+
+Create or carefully update the nearest applicable project `AGENTS.md`. Preserve unrelated content
+and add a short section that lists the selected project-local skills and when to use them. State
+plainly that direct work is the default. Only add an orchestration enablement rule when the user
+explicitly chose orchestration. Do not copy the global role/model table into project instructions
+unless the user asks; the orchestration skill owns those details.
+
+Add local runtime folders such as `.orchestration/` or `.local/screenshots/` to Git's local
+exclude file or the project's existing ignore rules, following its conventions. Do not add
+generated reports, screenshots, credentials, worker logs or local state to version control unless
+the user asks.
+
+## Verify and report
+
+Check that only selected skill folders and the intended instructions changed. Check the project's
+Git status and confirm runtime artifacts are ignored when relevant. Do not run project tests just
+to validate installation. Report the selected skills, instruction file, source used, and any
+existing conflicts or items left for the user.

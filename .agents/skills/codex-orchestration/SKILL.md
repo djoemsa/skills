@@ -1,6 +1,6 @@
 ---
 name: codex-orchestration
-description: Coordinate and monitor isolated Codex CLI sessions through planning, implementation and independent review. Use for multi-stage, risky or long-running work. Never use native Codex subagents.
+description: Coordinate and monitor isolated Codex CLI sessions through planning, implementation and independent review. Use only when the user requests this workflow or the active project's instructions enable it. Never use native Codex subagents.
 ---
 
 # Context-isolated Codex orchestration

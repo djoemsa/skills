@@ -1,4 +1,4 @@
-# Joe's Codex Skills
+# djoemsa's Codex Skills
 
 A portable set of Codex instructions and skills for my personal workflow across projects and devices.
 
@@ -10,8 +10,10 @@ This repository is an independent adaptation for my conventions. It selects and 
 
 ## Contents
 
-- [`AGENTS.md`](AGENTS.md) — short global defaults for Codex.
-- [`.agents/skills/`](.agents/skills/) — six portable Codex skills:
+- [`AGENTS.md`](AGENTS.md) — neutral personal defaults. It keeps small tasks direct and does not
+  enable orchestration automatically.
+- [`.agents/skills/`](.agents/skills/) — seven portable Codex skills:
+  - `setup-workflow` — opt in to a project setup and copy only selected skills into project scope.
   - `codex-orchestration` — isolated CLI sessions and persistent orchestration.
   - `setup-codebase-harness` — make a project easier for agents to understand and verify.
   - `new-loop` — establish a repeatable, file-based work loop.
@@ -19,8 +21,20 @@ This repository is an independent adaptation for my conventions. It selects and 
   - `git-workflow` — branches, atomic commits, local integration, and authorized pushes.
   - `e2e-screenshots` — ordered browser evidence and screenshot records.
 
-## Install
+## Use this pack
 
-Copy `AGENTS.md` into the global Codex instructions file for your installation, and copy the skill folders under `.agents/skills/` into the user-level skills directory recognized by Codex. On Windows, that is typically `%USERPROFILE%\.agents\skills`; check the active Codex installation if it uses a custom `CODEX_HOME`. Preserve any existing instructions and skills when installing.
+Keep this repository as the source bundle. Install `setup-workflow` in the user-level Codex skills
+directory and keep a checkout of this repository available on the device. On Windows, the user
+skills directory is typically `%USERPROFILE%\.agents\skills`; check the active Codex installation
+if it uses a custom `CODEX_HOME`. The other skills can remain in this repository until a project
+setup selects and copies them.
 
-Keep project-specific commands and facts in each project's own `AGENTS.md`. Review model availability and CLI options on each device before starting a worker; this pack does not include credentials or guarantee access to a model.
+Ask Codex to set up a workflow in a project when you want project-local skills. The setup skill
+preserves existing files, installs only selected skills under that project's `.agents/skills/`,
+and records the choice in project instructions. Orchestration stays off unless you explicitly
+choose it. A landing page can use its relevant project skills without inheriting this worker
+workflow.
+
+Keep project-specific commands and facts in that project's own `AGENTS.md`. Review model
+availability and CLI options on each device before starting workers; this pack does not include
+credentials or guarantee access to a model.
