@@ -10,6 +10,34 @@ Codex thread. Start every other worker and retry in a new thread and process. Ne
 subagents, fork a thread, or pass conversation transcripts. Workers execute only their assigned
 role, even when global instructions would normally start orchestration.
 
+## Choose direct work or orchestration, then route skills
+
+First judge the task size and risk. For a small, self-contained, routine or miscellaneous task,
+the orchestrator does the work directly. Do not start a planner, implementer, reviewer or other
+worker just to handle a quick edit, answer, lookup or simple check. Use isolated worker sessions
+for substantial, risky, long-running or genuinely parallel work where context separation improves
+honesty or saves useful context.
+
+For substantial work, the orchestrator remains the progression owner and routes the relevant
+specialist skills at the point they apply. Read the selected skill's full `SKILL.md` before
+following it, and include its relevant requirements in the worker's brief when that worker owns
+the stage. Use only applicable skills; do not turn every task into every workflow.
+
+- Use `git-workflow` whenever coding work needs branch, checkout, commit, integration or push
+  decisions. Check its rules before changing Git state.
+- Use `setup-codebase-harness` when a project lacks a clear, repeatable way to inspect, run or
+  verify its code, or when the task specifically improves that harness.
+- Use `new-loop` when the user asks for recurring, resumed or compounding work with durable
+  project-local state.
+- Use `agent-context-audit` when auditing or improving `AGENTS.md`, agent rules or supporting
+  instructions across a codebase.
+- Use `e2e-screenshots` when browser E2E execution, visual verification or ordered screenshot
+  evidence is part of the request or acceptance criteria.
+
+Do not delegate small steps just because a skill exists. The orchestrator can apply a relevant
+skill directly for small work. For a multi-stage task, route the skill to the role that owns that
+stage and keep the planner informed through the normal plan and review files.
+
 ## Keep the orchestrator focused on progression
 
 The orchestrator tracks only the task charter, stage, branch/worktree, worker session IDs, report
@@ -25,7 +53,7 @@ stage; it does not rewrite the plan from an unverified assumption.
 
 On Windows launch each worker as a native background Codex CLI process from PowerShell.
 Use a hidden window, explicit working directory and separate redirected files for stdin,
-stdout and stderr. Record the process ID and start time. Do not invoke WSL.
+stdout and stderr. Record the process ID and start time. Do not open a visible console per worker.
 On POSIX hosts with tmux, use one detached session per attempt.
 
 Before launching a worker:
@@ -57,6 +85,22 @@ help before reusing this example on another device.
 Give each worker a separate report and event log. Use a completion marker only after the process
 exits and its output and exit code have been captured. If a helper is used, inspect its behavior
 and avoid shell-built commands that can reinterpret task text or paths.
+
+## Keep the Windows workspace quiet
+
+The orchestrator's visible Codex window is for decisions and progression. Keep worker consoles
+hidden and redirect verbose JSONL, stdout and stderr to separate files under the task's ignored
+`.orchestration/runs/<task-id>/` directory. Do not stream full logs, source dumps, screenshots or
+worker reasoning into the visible window. Read bounded excerpts only to diagnose a concrete
+failure; leave the complete evidence on disk.
+
+Maintain one compact `status.md` per task with the current stage, worker role and state, last
+meaningful progress time, next action, blocker if any, and links or paths to the plan, review and
+evidence. Update it at stage transitions and meaningful progress, not for every event or timer
+tick. Keep `state.json` as the machine-readable record. When reporting to the user, summarize the
+current progression and point to durable project files instead of replaying logs. Avoid repeated
+no-change status messages while a worker is within its expected window. Continue the scheduled
+checks quietly and surface a message when there is progress, a decision, a failure or a blocker.
 
 ## Monitor every attempt through completion
 
@@ -143,6 +187,7 @@ file's contents in stdin when the worker cannot access the primary checkout.
 ```text
 .orchestration/runs/<task-id>/
   state.json
+  status.md
   handoff-01.md
   round-01/
     plan.md
