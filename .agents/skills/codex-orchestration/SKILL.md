@@ -1,0 +1,231 @@
+---
+name: codex-orchestration
+description: Coordinate and monitor isolated Codex CLI sessions through planning, implementation and independent review. Use for multi-stage, risky or long-running work. Never use native Codex subagents.
+---
+
+# Context-isolated Codex orchestration
+
+The orchestrator tracks progress and routes files. Only the task's planner may resume its own
+Codex thread. Start every other worker and retry in a new thread and process. Never use native
+subagents, fork a thread, or pass conversation transcripts. Workers execute only their assigned
+role, even when global instructions would normally start orchestration.
+
+## Keep the orchestrator focused on progression
+
+The orchestrator tracks only the task charter, stage, branch/worktree, worker session IDs, report
+paths, commit IDs, verification state, and blockers. It should not absorb project source, long
+test output, or worker reasoning unless needed to resolve a concrete issue.
+
+The planner owns repository exploration and the implementation plan. Send it the user's goal and
+project location in a fresh session. The planner returns verified project facts, acceptance
+criteria, risks, and an ordered plan. The orchestrator records the result and routes the next
+stage; it does not rewrite the plan from an unverified assumption.
+
+## Start isolated Codex workers
+
+On Windows launch each worker as a native background Codex CLI process from PowerShell.
+Use a hidden window, explicit working directory and separate redirected files for stdin,
+stdout and stderr. Record the process ID and start time. Do not invoke WSL.
+On POSIX hosts with tmux, use one detached session per attempt.
+
+Before launching a worker:
+
+1. Check the installed `codex exec --help` for supported flags.
+2. Use `--no-subagents` when available and confirm the active configuration does not re-enable
+   subagent tools. Do not enable approval or sandbox bypasses.
+3. Use `--no-read-memories` when available so a fresh worker does not inherit Codex's saved
+   session memories. Shared global/project instructions still apply; provide the task-specific
+   facts the worker needs in its own brief.
+4. Apply the role defaults below. Verify each exact selector and access route before use; if a
+   required model or profile is unavailable, mark that stage blocked instead of substituting.
+5. Give the worker a self-contained brief through a task file or stdin. Do not pass the
+   orchestrator's conversation transcript.
+6. Record the exact command, working directory, model, process identity, output paths, and expected
+   completion condition in the task state.
+
+Pass the following argument list to the native launcher. Replace placeholders with verified
+values. Redirect the brief to stdin, JSONL events to stdout's file and diagnostics to stderr's file.
+
+```text
+codex exec --no-subagents --no-read-memories --model <model> --effort high --cd <worktree> --sandbox read-only --json --output-last-message <report> -
+```
+
+Use `workspace-write` only for a worker that must edit its assigned checkout. Select an explicit
+model only after verifying that exact model is available and authorized. Check the installed CLI
+help before reusing this example on another device.
+
+Give each worker a separate report and event log. Use a completion marker only after the process
+exits and its output and exit code have been captured. If a helper is used, inspect its behavior
+and avoid shell-built commands that can reinterpret task text or paths.
+
+## Monitor every attempt through completion
+
+The orchestrator owns monitoring from launch through the final decision and integration.
+Stay active while workers run. Never end the turn just because a worker launched or ask the
+user to run a loop, schedule a check, poll a process or relay a result.
+
+1. Record each attempt's role, round, launch time, process identity, checkout, starting SHA,
+   output paths and deadline in `state.json`. Confirm startup promptly. Watch for exit or
+   failure immediately and check ongoing work every 5–10 minutes, sooner near a deadline.
+   Monitor concurrent workers independently. Continue other ready work between checks.
+2. Save the latest check time, last meaningful progress time and a short signal per worker.
+   Inspect new completed tool events, report growth, evidence files and, for writers, commits,
+   scoped Git status and file modification times. Read-only roles can progress without edits.
+   A final report may stay empty until exit. CPU use, process liveness, repeated messages and
+   log noise alone never establish progress or extend a deadline.
+3. After 30 minutes without meaningful progress, inspect bounded diagnostic excerpts for a
+   prompt, authentication failure, quota limit, failed dependency or repeated operation.
+   Handle confirmed failures immediately. Preserve long logs on disk.
+4. At 90 minutes from launch with a static report, recheck exit and output, verify ownership
+   by process ID and start time, then interrupt only the stalled attempt. Confirm it stopped
+   before retrying. Preserve partial results and inspect uncommitted work before another
+   writer starts. Never treat a timeout or disappeared process as approval.
+5. Recover a stalled planner by its recorded UUID under the handoff rule below. Ask it to
+   return the pending document immediately or identify the blocker. Above 50% request only
+   the handoff. Retry every other role in a fresh context with its original inputs and the
+   current revision. Never forward partial reviewer conclusions to the next reviewer.
+   After interruption, reconcile live processes and recorded exits before relaunching.
+   Count retries across restarts. Escalate the same failure twice instead of retrying forever.
+6. On exit, verify the captured exit code, expected files, revision and role-specific result.
+   A valid FAIL review still goes to the planner. Route the next stage immediately and keep
+   monitoring until completion, user cancellation or a concrete blocker prevents further work.
+
+## Model and role assignments
+
+| Role | Codex model | Effort | Session |
+| --- | --- | --- | --- |
+| Orchestrator | Current selected Codex model | Preserve current setting | Long-lived interactive session; tracks progression only |
+| Planner | GPT-6.2 Sol (`gpt-6.2-sol`) | High | One persistent thread per task until handoff |
+| Implementer | Luna (resolve its exact Codex model selector or profile) | High | Fresh Codex CLI process |
+| Reviewer | GPT-6.2 Sol (`gpt-6.2-sol`), same as planner | High | Fresh process separate from planner |
+| Heavy UI implementer / visual reviewer | GPT-6.1 Terra (`gpt-6.1-terra`) | High | Separate fresh processes |
+| Security auditor | GPT-6.2 Astra (`gpt-6.2-astra`) | High | Fresh read-only process |
+| Separate tester, only when needed | GPT-6.2 Sol (`gpt-6.2-sol`) | High | Fresh Codex CLI process |
+
+The reviewer receives the original task, project instructions, acceptance criteria, and actual
+implementation diff. Keep the planner's report and conclusions out of the review brief so the
+reviewer can form its own view. If testing is part of review, the reviewer runs the relevant checks
+from that fresh session. Launch a separate tester only when independent test execution materially
+improves the result.
+
+## Keep role contexts distinct
+
+- **Planner:** read-only repository investigation and plan. No implementation.
+- **Implementer:** Luna receives the accepted plan, relevant instructions, allowed scope, and
+  necessary files. It implements and commits coherent units; it does not claim checks it did not
+  run.
+- **Reviewer:** uses the planner model in a new process with the original goal, relevant project
+  instructions, actual diff, and acceptance criteria. Do not give it the planner's or implementer's
+  conclusions as evidence.
+- **Tester:** by default, testing is part of the fresh review session. When a separate tester is
+  warranted, use GPT-6.2 Sol at high effort in a new process with acceptance criteria and the
+  implementation revision. It runs relevant checks when authorized and reports real commands and
+  results.
+- **Security reviewer:** use a fresh session for genuinely security-sensitive or high-impact
+  changes, using GPT-6.2 Astra at high effort.
+
+- **Heavy UI work:** route substantial visual implementation and independent visual review to
+  GPT-6.1 Terra at high effort. Review actual screenshots, not only the worker's written summary.
+
+Use only roles the task needs. The reviewer is deliberately the same model as the planner, but
+always runs in a new process with a separate prompt. This provides context separation, not model
+diversity. Do not recursively delegate from a worker.
+
+Use separate Git worktrees or branches for concurrent writers. Read-only workers can inspect a
+stable revision. Worktrees isolate file changes, but they are not security sandboxes.
+
+## Project files
+
+Create one ignored directory under the primary project checkout for each orchestrated task.
+Use a unique task slug. Share absolute paths across worktrees or include only the assigned
+file's contents in stdin when the worker cannot access the primary checkout.
+
+```text
+.orchestration/runs/<task-id>/
+  state.json
+  handoff-01.md
+  round-01/
+    plan.md
+    review.md
+    decision.md
+  round-02/
+    plan.md
+```
+
+Create files as needed. Use local Git excludes if necessary. Keep logs private and outside
+tracked source. Record the active planner thread UUID, context reading, round, base and task
+SHAs, artifact paths, checks, retry counts, blockers and next action in state.json after each
+stage. Keep prior rounds and handoffs intact. Check state against Git and files on recovery.
+
+For each Markdown deliverable, instruct its author to return the complete document as the
+final message. Capture it with `--output-last-message` to a unique temporary path, then publish
+it at the assigned path after a successful exit and validation of task, round, revision and
+required sections. This works with read-only source access. Missing or stale files cannot
+advance the workflow. Keep only status, paths and revision IDs in the orchestrator's context.
+
+## Review and follow-up
+
+1. Start the planner once for the task. It writes `round-01/plan.md` with the original goal,
+   scope, starting revision, repository facts, ordered steps, risks and acceptance checks.
+2. Give the current plan to a **fresh implementer**. Collect its atomic commit IDs and integrate
+   any worker branches into the task branch before final review. Freeze the candidate SHA.
+3. Launch a **fresh reviewer** against the full base-to-candidate change. Exclude plans, previous
+   reviews, decisions and implementation summaries from its inputs. Have it inspect source and
+   write `review.md` with both SHAs, verdict, findings with locations and evidence, check results,
+   and gaps. Use a clean checkout without orchestration history for review when possible.
+4. Route **every review**, including PASS, to the active planner using the thread rule below.
+   The planner reads the actual `review.md`, assesses findings against the goal and writes
+   `decision.md` with both SHAs, disposition of each finding, reasons and one outcome.
+   - `CONTINUE` means resume that planner for the next numbered round's `plan.md`. Include
+     remaining work, fixes and regression checks. Repeat from step 2 with new workers.
+   - `BLOCKED` records what is missing. Resolve the blocker before proceeding.
+   - `DONE` requires reviewer PASS and all required checks passing on the same candidate.
+     Only then use `git-workflow` for the local base merge. Push authorization stays separate.
+5. Changes to the reviewed candidate or base invalidate approval. Repeat affected checks and
+   fresh review, then return the new report to the planner. Never merge on a worker summary.
+
+## Planner continuity and handoff
+
+Persist the first planner session without `--ephemeral`. Save its actual Codex thread UUID
+from the launch output separately from its process identity. Resume only this task's active UUID
+from the same project and Codex environment. Never use `--last`. Verify isolation settings
+on resume. Use the same native launcher and file redirection with these arguments.
+
+```text
+codex exec resume --model gpt-6.2-sol --effort high --json --output-last-message <report> <planner-uuid> -
+```
+
+Check current context usage before and after each planner turn using the client's thread
+meter or current occupied tokens divided by usable window size. Never use cumulative billing
+tokens. At exactly 50% keep the planner. Once usage **exceeds 50%**, give that planner only
+one final assignment to write the next `handoff-NN.md` before any further planning or decision.
+Include goal, constraints, current round and SHAs, decisions, open findings, remaining budget,
+paths to relevant plans and reviews, pending action and any unfinished output.
+
+Validate the handoff, retire the old UUID and launch a fresh Sol high planner with the handoff
+and required files. Record its new UUID and continue at the pending step, including reading
+any pending review. Repeat at each threshold crossing. If usage cannot be measured, disclose
+the gap and allow one substantive turn per fresh planner, then hand off before reuse.
+Give the successor its pending assignment with the handoff to avoid rotating without progress.
+If the outgoing planner
+cannot produce a handoff, report the continuity failure instead of inventing one.
+
+Use `git-workflow` for branch, commit, merge, and push behavior. Use `e2e-screenshots` for browser
+evidence. Keep long logs and artifacts on disk; send the orchestrator short status summaries and
+paths.
+
+## Keep usage bounded
+
+Default to no more than two concurrent worker sessions and three automated fix/review cycles per
+task. Planner follow-ups and required handoffs are part of the task. They neither consume a
+fix cycle nor reset the count. Count retries across the whole task. If the work needs more
+concurrency or cycles, report the reason and get authorization before expanding the budget. Do not translate
+old Command Code turn or invocation limits into Codex quotas; track Codex usage only when the
+active client provides reliable data.
+
+## Report the outcome honestly
+
+Use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN` for applicable checks. A missing tool or unrun check
+is not a pass. The final report should summarize progression, actual worker model/session details,
+commits and changes, checks, review state, blockers, and usage only when reliable data is
+available. Do not claim diverse-model review when workers used the same model.
