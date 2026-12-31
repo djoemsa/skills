@@ -28,7 +28,9 @@ directory and keep a checkout of this repository available on the device. On Win
 skills directory is typically `%USERPROFILE%\.agents\skills`; check the active Codex installation
 if it uses a custom `CODEX_HOME`. The other skills can remain in this repository until a project
 setup selects and copies them. Set `DJOEMSA_SKILLS_REPO` to the checkout path, or provide that path
-when asked, so `setup-workflow` always copies from this repository.
+when asked, so `setup-workflow` always copies from this repository. A device can instead store the
+checkout path in `source-path.txt` beside its installed `setup-workflow/SKILL.md`; keep that
+machine-specific file local and out of this repository.
 
 Ask Codex to set up a workflow in a project when you want project-local skills. The setup skill
 preserves existing files, installs only selected skills under that project's `.agents/skills/`,

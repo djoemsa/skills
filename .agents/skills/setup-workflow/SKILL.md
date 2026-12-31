@@ -33,11 +33,13 @@ library of optional capabilities. Do not enable orchestration or install every s
 Get every project skill from a local checkout of `djoemsa/skills`. Never use sibling folders in
 the global user skills directory as a source; they may belong to unrelated packs.
 
-Resolve the checkout in this order: a path supplied by the user, the `DJOEMSA_SKILLS_REPO`
-environment variable, then a `djoemsa/skills` checkout already identified in the current
-workspace. Verify the checkout's Git remote identifies `https://github.com/djoemsa/skills` before
-copying. If it cannot be found or verified, stop and ask for the checkout path. Do not clone,
-fetch, or substitute another source without the user's authorization.
+Resolve the checkout in this order: a local `source-path.txt` beside this installed `SKILL.md`,
+a path supplied by the user, the `DJOEMSA_SKILLS_REPO` environment variable, then a
+`djoemsa/skills` checkout already identified in the current workspace. The local pointer file
+contains only the path to the source checkout and is device configuration, not project content.
+Verify the checkout's Git remote identifies `https://github.com/djoemsa/skills` before copying.
+If no checkout can be found or verified, stop and ask for its path. Do not clone, fetch, or
+substitute another source without the user's authorization.
 
 Copy only selected complete skill folders into the project's `.agents/skills/<skill-name>/`.
 Never overwrite an existing destination. If a selected skill already exists, inspect it and keep
