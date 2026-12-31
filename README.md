@@ -23,14 +23,22 @@ This repository is an independent adaptation for my conventions. It selects and 
 
 ## Use this pack
 
-Keep this repository as the source bundle. Install `setup-workflow` in the user-level Codex skills
-directory and keep a checkout of this repository available on the device. On Windows, the user
-skills directory is typically `%USERPROFILE%\.agents\skills`; check the active Codex installation
-if it uses a custom `CODEX_HOME`. The other skills can remain in this repository until a project
-setup selects and copies them. Set `DJOEMSA_SKILLS_REPO` to the checkout path, or provide that path
-when asked, so `setup-workflow` always copies from this repository. A device can instead store the
-checkout path in `source-path.txt` beside its installed `setup-workflow/SKILL.md`; keep that
-machine-specific file local and out of this repository.
+Choose either install approach:
+
+1. **Keep the whole repository as your source bundle.** Download or clone this repository to the
+   device. When a project needs skills, use `setup-workflow` to copy only the selected ones into
+   that project's `.agents/skills/`. The rest stay in this checkout.
+2. **Install only `setup-workflow` globally.** Copy just
+   `.agents/skills/setup-workflow/` into the user-level Codex skills directory. Keep a checkout of
+   this repository available as its source; it still needs the repo to copy skills from. When you
+   invoke it for a project, it installs only the selected skills into that project. No other pack
+   skills are installed globally.
+
+On Windows, the user skills directory is typically `%USERPROFILE%\.agents\skills`; check the
+active Codex installation if it uses a custom `CODEX_HOME`. Point `setup-workflow` to the source
+checkout with `DJOEMSA_SKILLS_REPO`, provide the path when asked, or store it in `source-path.txt`
+beside the installed `setup-workflow/SKILL.md`. Keep that machine-specific pointer out of this
+repository.
 
 Ask Codex to set up a workflow in a project when you want project-local skills. The setup skill
 preserves existing files, installs only selected skills under that project's `.agents/skills/`,
