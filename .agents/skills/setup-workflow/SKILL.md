@@ -11,7 +11,9 @@ library of optional capabilities. Do not enable orchestration or install every s
 ## Inspect and select
 
 1. Inspect the project root, its `AGENTS.md` files, `.agents/skills/` and Git status. Preserve
-   existing instructions, skills and user changes.
+   existing instructions, skills and user changes. The target project does not need to be a Git
+   repository or already contain `AGENTS.md` or `.agents/`; create the needed project files and
+   directories when absent. Do not initialize Git as a side effect.
 2. Read the task request and choose only the skills that support the requested project workflow.
    Ask a concise question only if an unresolved choice would change whether workers are launched
    or files are installed.
