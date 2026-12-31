@@ -30,10 +30,14 @@ library of optional capabilities. Do not enable orchestration or install every s
 
 ## Find the source and install selected skills
 
-Use this skill's sibling skill directories as the source when they are present. Otherwise use the
-user-provided or already available checkout of `djoemsa/skills`. Do not fetch or install from a
-different source without authorization. If no source is available, report that and ask for the
-pack checkout path.
+Get every project skill from a local checkout of `djoemsa/skills`. Never use sibling folders in
+the global user skills directory as a source; they may belong to unrelated packs.
+
+Resolve the checkout in this order: a path supplied by the user, the `DJOEMSA_SKILLS_REPO`
+environment variable, then a `djoemsa/skills` checkout already identified in the current
+workspace. Verify the checkout's Git remote identifies `https://github.com/djoemsa/skills` before
+copying. If it cannot be found or verified, stop and ask for the checkout path. Do not clone,
+fetch, or substitute another source without the user's authorization.
 
 Copy only selected complete skill folders into the project's `.agents/skills/<skill-name>/`.
 Never overwrite an existing destination. If a selected skill already exists, inspect it and keep

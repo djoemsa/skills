@@ -27,7 +27,8 @@ Keep this repository as the source bundle. Install `setup-workflow` in the user-
 directory and keep a checkout of this repository available on the device. On Windows, the user
 skills directory is typically `%USERPROFILE%\.agents\skills`; check the active Codex installation
 if it uses a custom `CODEX_HOME`. The other skills can remain in this repository until a project
-setup selects and copies them.
+setup selects and copies them. Set `DJOEMSA_SKILLS_REPO` to the checkout path, or provide that path
+when asked, so `setup-workflow` always copies from this repository.
 
 Ask Codex to set up a workflow in a project when you want project-local skills. The setup skill
 preserves existing files, installs only selected skills under that project's `.agents/skills/`,
