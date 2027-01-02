@@ -94,6 +94,13 @@ Use `workspace-write` only for a worker that must edit its assigned checkout. Se
 model only after verifying that exact model is available and authorized. Check the installed CLI
 help before reusing this example on another device.
 
+Before spawning, persist a LAUNCHING entry in state.json with a unique attempt ID, role,
+round, checkout, revision, deadline and unique report path containing that ID. Pass this
+path to the CLI so recovery can identify a launch even before a PID was saved. Record
+RUNNING with PID and start time immediately after launch. Never reuse an attempt path.
+Have the background launcher save the actual exit code, attempt ID and finish time to a
+private per-attempt file after output closes, independently of the interactive session.
+
 Give each worker a separate report and event log. Use a completion marker only after the process
 exits and its output and exit code have been captured. If a helper is used, inspect its behavior
 and avoid shell-built commands that can reinterpret task text or paths.
@@ -259,7 +266,12 @@ Keep the handoff usable even if the current account reaches its usage limit with
 5. On recovery read only the compact handoff and state metadata. Check task identity, checkout,
    worktrees, branch, actual base and candidate, staged and unstaged changes, untracked files,
    artifact presence and process identities. Reconcile missing or stale records against disk.
-   Preserve partial edits. Never launch a second writer while the first may still be active.
+   For LAUNCHING or RUNNING entries, match live commands against the unique report path,
+   verify recorded process identities where available and inspect the attempt's exit file.
+   Resume monitoring a matching live attempt. If ownership is uncertain, block conflicting
+   launches and never interrupt an unidentified process. A stopped attempt with no reliable
+   exit record has UNKNOWN outcome. Inspect partial work before retrying and never promote
+   its report as a completed deliverable. Preserve edits and avoid duplicate writers.
    Restore the round, deadlines, retry counts and cycle budget. A switch resets none of them.
 6. Enforce phase before launching work. COMPLETE stops. PAUSED requires an explicit resume.
    BLOCKED requires verified resolution. Only ACTIVE advances within recorded authorization.
@@ -313,8 +325,11 @@ This checkpoint stays in the project directory so changing Codex accounts does n
 old conversation. Because the run directory is ignored, it remains local to that checkout; do not
 assume another clone or device has its checkpoint or evidence.
 
-The orchestrator writes the live state, history and checkpoint itself. Replace the checkpoint
-atomically via a sibling temporary file after saving state and history. Keep the last valid
+The orchestrator writes the live state, history and checkpoint itself. Replace state.json
+and NEXT-SESSION.md individually via atomic sibling-file renames. For each checkpoint,
+save state first, append history once per batch or decision, then publish the handoff.
+Include the same checkpoint sequence in all three records. On mismatch reconcile the
+latest state and attempt files against disk before refreshing stale records. Keep the last valid
 copy on write failure. For each worker Markdown deliverable, request the complete document as the
 final message. Capture it with `--output-last-message` to a unique temporary path, then publish
 it at the assigned path after a successful exit and validation of task, round, revision and
