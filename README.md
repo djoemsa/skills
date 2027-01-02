@@ -14,7 +14,8 @@ This repository is an independent adaptation for my conventions. It selects and 
   enable orchestration automatically.
 - [`.agents/skills/`](.agents/skills/) — seven portable Codex skills:
   - `setup-workflow` — opt in to a project setup and copy only selected skills into project scope.
-  - `codex-orchestration` — isolated CLI sessions and persistent orchestration.
+  - `codex-orchestration` — isolated CLI sessions, project-local account-switch checkpoints, and
+    persistent orchestration.
   - `setup-codebase-harness` — make a project easier for agents to understand and verify.
   - `new-loop` — establish a repeatable, file-based work loop.
   - `agent-context-audit` — inspect and improve agent instructions.

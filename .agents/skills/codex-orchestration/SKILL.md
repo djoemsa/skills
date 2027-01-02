@@ -196,6 +196,8 @@ file's contents in stdin when the worker cannot access the primary checkout.
 .orchestration/runs/<task-id>/
   state.json
   status.md
+  NEXT-SESSION.md
+  IMPLEMENTATION-STATUS.md
   handoff-01.md
   round-01/
     plan.md
@@ -209,6 +211,72 @@ Create files as needed. Use local Git excludes if necessary. Keep logs private a
 tracked source. Record the active planner thread UUID, context reading, round, base and task
 SHAs, artifact paths, checks, retry counts, blockers and next action in state.json after each
 stage. Keep prior rounds and handoffs intact. Check state against Git and files on recovery.
+
+`status.md` is the concise live view for the current orchestrator. `NEXT-SESSION.md` is the
+account-neutral checkpoint for a fresh orchestrator and planner. Replace it whenever the safe
+next action changes. `IMPLEMENTATION-STATUS.md` is a short append-only history of meaningful
+batches and decisions. Keep failed attempts as well as successful ones, with actual revision,
+check result and exit code. Do not mirror raw event logs into either Markdown file.
+
+## Checkpoint across Codex accounts
+
+Codex session IDs and resume access are account-bound. A session UUID is useful only within the
+account that created it. Never try to resume an old planner or worker UUID after switching
+accounts. Continue from the project files with a fresh orchestrator and fresh planner instead.
+
+Keep the handoff usable even if the current account reaches its usage limit without warning:
+
+1. Initialize `NEXT-SESSION.md` when the task starts. Refresh it after each coherent implementation
+   batch, completed review and planner decision, and before a long or expensive operation or a
+   planned account switch. A checkpoint records the latest verified state; it does not wait for a
+   quota warning.
+2. Include the original goal, phase and active plan/round; checkout, branch/worktree, HEAD and
+   dirty-file inventory; last tested implementation and fallback revision; completed and pending
+   work; actual checks and exits; paths to plans, reviews and evidence; known failed attempts;
+   blocker and exact first safe next action. List active worker process IDs and start times,
+   session UUIDs as historical identifiers, output paths, and whether each process was confirmed
+   exited. Never present an unverified claim as a checkpoint fact.
+3. Append a compact dated entry to `IMPLEMENTATION-STATUS.md` for each meaningful batch or
+   decision. Preserve failure and partial results beside later successes. Keep raw logs and
+   private evidence in unique ignored artifact directories and record their paths, not their full
+   contents, in the handoff.
+4. When the user reports a limit or account switch, stop launching work under the old account.
+   Capture the handoff immediately. If owned workers are still running, record their exact
+   process identity and output paths; verify them from the new account before deciding to wait,
+   stop or retry. Never assume a vanished process means success.
+5. The new account starts a fresh orchestrator session. Read project instructions, `NEXT-SESSION.md`,
+   the active plan, status history and relevant review/evidence files. Independently verify Git
+   state, revisions, dirty files and live processes before acting. Treat the checkpoint as a map
+   to evidence, not as evidence by itself. Resume the task from the recorded next action and
+   preserve the existing planner/implementer/reviewer separation with fresh sessions.
+
+Use this compact handoff shape and fill unknowns as `UNKNOWN` rather than guessing:
+
+```markdown
+# Next session — <task-id> — <date and timezone>
+
+Goal — <original user outcome>
+Phase — <ACTIVE / PAUSED / BLOCKED / COMPLETE>
+Plan — <path and active round/batch>
+Checkout — <path, branch/worktree, HEAD, dirty files>
+Last tested implementation — <revision, checks and exits>
+Last known good fallback — <revision and verified behavior>
+Completed — <observed outcomes>
+Remaining — <specific work and unresolved findings>
+Failed attempts — <what failed and why it matters>
+Active workers — <role, PID/start time, session UUID, output paths, confirmed state>
+Evidence — <paths to review, screenshots, logs or other artifacts>
+Blockers — <decision or access needed, otherwise none>
+
+## First safe resume action
+<one concrete action with working directory and expected result>
+
+Stop when — <acceptance condition or decision boundary>
+```
+
+This checkpoint stays in the project directory so changing Codex accounts does not depend on the
+old conversation. Because the run directory is ignored, it remains local to that checkout; do not
+assume another clone or device has its checkpoint or evidence.
 
 For each Markdown deliverable, instruct its author to return the complete document as the
 final message. Capture it with `--output-last-message` to a unique temporary path, then publish
