@@ -129,6 +129,27 @@ current progression and point to durable project files instead of replaying logs
 no-change status messages while a worker is within its expected window. Continue the scheduled
 checks quietly and surface a message when there is progress, a decision, a failure or a blocker.
 
+## Prevent competing orchestrators
+
+Serialize ownership changes, state writes and dispatch with a short exclusive file handle
+on a separate persistent `owner.guard` in the run directory (Windows FileShare.None).
+Recheck ownership inside the guard and hold it through the operation, including launch
+registration. Release the handle immediately afterward, including on error.
+Before starting or recovering a run, claim its ignored run directory by creating
+`owner.lock` with exclusive creation (on Windows use FileMode.CreateNew). Record a unique
+owner token and the orchestrator session identity. Only the current owner may change run
+records or dispatch workers. Check the token before each write or launch. A second session
+may inspect progress read-only. Never infer abandonment from elapsed time or a quota error.
+
+For a planned switch, finish saving the checkpoint, release the matching lock and stop.
+After an interruption, confirm the previous orchestrator has stopped or the user has
+explicitly transferred control. Under the guard verify the expected old token still
+matches before archiving the old lock under its unique token without
+overwriting an archive, then claim exclusively. If ownership changed or is unclear, stop
+and reconcile. Re-read state and reconcile workers after claiming. Release the matching
+lock on pause, completion or exit. Workers write only their assigned outputs and never
+acquire this lock.
+
 ## Monitor every attempt through completion
 
 The orchestrator owns monitoring from launch through the final decision and integration.
@@ -268,7 +289,11 @@ Keep the handoff usable even if the current account reaches its usage limit with
    artifact presence and process identities. Reconcile missing or stale records against disk.
    For LAUNCHING or RUNNING entries, match live commands against the unique report path,
    verify recorded process identities where available and inspect the attempt's exit file.
-   Resume monitoring a matching live attempt. If ownership is uncertain, block conflicting
+   Resume monitoring a matching live attempt. Wait for a previous account's live planner
+   to finish or confirm it stopped before starting its successor. Validate late outputs
+   against the pending step and revision. Keep the old UUID retired. A late decision
+   cannot authorize a pending merge under a replacement planner.
+   If ownership is uncertain, block conflicting
    launches and never interrupt an unidentified process. A stopped attempt with no reliable
    exit record has UNKNOWN outcome. Inspect partial work before retrying and never promote
    its report as a completed deliverable. Preserve edits and avoid duplicate writers.
