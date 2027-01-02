@@ -135,9 +135,12 @@ Serialize ownership changes, state writes and dispatch with a short exclusive fi
 on a separate persistent `owner.guard` in the run directory (Windows FileShare.None).
 Recheck ownership inside the guard and hold it through the operation, including launch
 registration. Release the handle immediately afterward, including on error.
-Before starting or recovering a run, claim its ignored run directory by creating
-`owner.lock` with exclusive creation (on Windows use FileMode.CreateNew). Record a unique
-owner token and the orchestrator session identity. Only the current owner may change run
+Before starting or recovering a run, claim its ignored run directory under the guard.
+Write a fresh token and orchestrator session identity to a unique sibling temporary file.
+Flush and close it, then atomically rename it to `owner.lock` without replacement
+(on Windows use the two-argument File.Move). Only a successful rename grants ownership.
+Ignore orphan temporary files. Keep the issued token for this session across commands.
+Never adopt a token read from another session's lock. Only the current owner may change run
 records or dispatch workers. Check the token before each write or launch. A second session
 may inspect progress read-only. Never infer abandonment from elapsed time or a quota error.
 
@@ -149,6 +152,12 @@ overwriting an archive, then claim exclusively. If ownership changed or is uncle
 and reconcile. Re-read state and reconcile workers after claiming. Release the matching
 lock on pause, completion or exit. Workers write only their assigned outputs and never
 acquire this lock.
+
+If a legacy lock is empty or malformed, keep the run read-only until the previous owner
+is confirmed stopped or the user explicitly transfers control. Under the guard, compare
+the lock with the exact bytes inspected earlier. If unchanged and still malformed, archive
+it under a fresh unique name without replacement, then claim and reconcile as above.
+If it changed, restart ownership inspection. Treat access errors as unresolved ownership.
 
 ## Monitor every attempt through completion
 
