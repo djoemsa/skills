@@ -10,6 +10,15 @@ Codex thread. Start every other worker and retry in a new thread and process. Ne
 subagents, fork a thread, or pass conversation transcripts. Workers execute only their assigned
 role, even when global instructions would normally start orchestration.
 
+## Discover a run before routing work
+
+At orchestrator startup in an enabled project, inspect only task IDs, goals and phases under
+`.orchestration/runs/` in the primary checkout. Workers skip discovery. For a continuation,
+including a short "resume" prompt, use the named run or the single unambiguous match.
+Ask which task if ambiguous. If records are missing or damaged, reconcile surviving state
+and files before proceeding. Never create a replacement run for a resume request.
+Leave unrelated runs alone. Apply recovery below before direct work, retries or round one.
+
 ## Choose direct work or orchestration, then route skills
 
 First judge the task size and risk. For a small, self-contained, routine or miscellaneous task,
@@ -27,8 +36,8 @@ the stage. Use only applicable skills; do not turn every task into every workflo
   decisions. Check its rules before changing Git state.
 - Use `setup-codebase-harness` when a project lacks a clear, repeatable way to inspect, run or
   verify its code, or when the task specifically improves that harness.
-- Use `new-loop` when the user asks for recurring, resumed or compounding work with durable
-  project-local state.
+- Use `new-loop` for a requested recurring workstream. Resuming an existing run alone
+  does not trigger loop setup.
 - Use `agent-context-audit` when auditing or improving `AGENTS.md`, agent rules or supporting
   instructions across a codebase.
 - Use `e2e-screenshots` when browser E2E execution, visual verification or ordered screenshot
@@ -132,8 +141,8 @@ user to run a loop, schedule a check, poll a process or relay a result.
    by process ID and start time, then interrupt only the stalled attempt. Confirm it stopped
    before retrying. Preserve partial results and inspect uncommitted work before another
    writer starts. Never treat a timeout or disappeared process as approval.
-5. Recover a stalled planner by its recorded UUID under the handoff rule below. Ask it to
-   return the pending document immediately or identify the blocker. Above 50% request only
+5. Apply the recovery rules below first. For a resumable same-account planner only,
+   ask it for the pending document or blocker. Above 50% request only
    the handoff. Retry every other role in a fresh context with its original inputs and the
    current revision. Never forward partial reviewer conclusions to the next reviewer.
    After interruption, reconcile live processes and recorded exits before relaunching.
@@ -220,9 +229,9 @@ check result and exit code. Do not mirror raw event logs into either Markdown fi
 
 ## Checkpoint across Codex accounts
 
-Codex session IDs and resume access are account-bound. A session UUID is useful only within the
-account that created it. Never try to resume an old planner or worker UUID after switching
-accounts. Continue from the project files with a fresh orchestrator and fresh planner instead.
+These recovery rules take precedence over normal launch, stall retry and planner handoff.
+Use a planner UUID only with confirmed access in the original account. After an account
+switch or loss of access, retire that UUID without requiring a final turn from it.
 
 Keep the handoff usable even if the current account reaches its usage limit without warning:
 
@@ -244,11 +253,26 @@ Keep the handoff usable even if the current account reaches its usage limit with
    Capture the handoff immediately. If owned workers are still running, record their exact
    process identity and output paths; verify them from the new account before deciding to wait,
    stop or retry. Never assume a vanished process means success.
-5. The new account starts a fresh orchestrator session. Read project instructions, `NEXT-SESSION.md`,
-   the active plan, status history and relevant review/evidence files. Independently verify Git
-   state, revisions, dirty files and live processes before acting. Treat the checkpoint as a map
-   to evidence, not as evidence by itself. Resume the task from the recorded next action and
-   preserve the existing planner/implementer/reviewer separation with fresh sessions.
+5. On recovery read only the compact handoff and state metadata. Check task identity, checkout,
+   worktrees, branch, actual base and candidate, staged and unstaged changes, untracked files,
+   artifact presence and process identities. Reconcile missing or stale records against disk.
+   Preserve partial edits. Never launch a second writer while the first may still be active.
+   Restore the round, deadlines, retry counts and cycle budget. A switch resets none of them.
+6. Enforce phase before launching work. COMPLETE stops. PAUSED requires an explicit resume.
+   BLOCKED requires verified resolution. Only ACTIVE advances within recorded authorization.
+   For unknown or inconsistent phases, resolve the discrepancy first. A checkpoint grants
+   no new permissions. Recheck actual integration and push state before repeating either.
+7. Keep detailed recovery in the planner. Resume an accessible active planner under the 50%
+   rule. Otherwise launch fresh Sol high with the checkpoint, pending step and paths to the
+   active plan, history, latest valid handoff, reviews and evidence. Record its new UUID.
+   Have it verify the records and return a brief status and next action. Preserve the current
+   round. If a plan was interrupted, finish planning before implementation.
+8. Route any unprocessed complete review to that planner, including FAIL. Retry interrupted
+   implementation or review in fresh sessions after reconciling prior attempts. Keep recovery
+   material out of reviewer briefs. Reuse checks, PASS and DONE only with validated evidence
+   for the unchanged base, candidate and reviewed contents. Changes invalidate affected
+   checks and approvals. Repeat checks, fresh review and planner decision before integration.
+   Missing proof never counts as approval. Refresh the checkpoint after reconciliation.
 
 Use this compact handoff shape and fill unknowns as `UNKNOWN` rather than guessing:
 
@@ -257,7 +281,9 @@ Use this compact handoff shape and fill unknowns as `UNKNOWN` rather than guessi
 
 Goal — <original user outcome>
 Phase — <ACTIVE / PAUSED / BLOCKED / COMPLETE>
-Plan — <path and active round/batch>
+Plan — <path, round, batch, pending stage and decision>
+Limits — <authorization, deadlines, retries and cycles used/remaining>
+Review — <base and candidate SHAs, report and decision paths, verdicts or pending>
 Checkout — <path, branch/worktree, HEAD, dirty files>
 Last tested implementation — <revision, checks and exits>
 Last known good fallback — <revision and verified behavior>
@@ -278,7 +304,9 @@ This checkpoint stays in the project directory so changing Codex accounts does n
 old conversation. Because the run directory is ignored, it remains local to that checkout; do not
 assume another clone or device has its checkpoint or evidence.
 
-For each Markdown deliverable, instruct its author to return the complete document as the
+The orchestrator writes the live state, history and checkpoint itself. Replace the checkpoint
+atomically via a sibling temporary file after saving state and history. Keep the last valid
+copy on write failure. For each worker Markdown deliverable, request the complete document as the
 final message. Capture it with `--output-last-message` to a unique temporary path, then publish
 it at the assigned path after a successful exit and validation of task, round, revision and
 required sections. This works with read-only source access. Missing or stale files cannot

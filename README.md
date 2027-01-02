@@ -47,6 +47,18 @@ and records the choice in project instructions. Orchestration stays off unless y
 choose it. A landing page can use its relevant project skills without inheriting this worker
 workflow.
 
+## Resume an orchestrated project
+
+In an existing project, ask `$setup-workflow upgrade codex-orchestration in this project`.
+The installer preserves customized copies and reports conflicts. New installations include
+recovery automatically. Keep the global installer and source checkout current.
+
+After switching accounts, open the same primary checkout and say
+`Resume the orchestrated task <task-id> from its checkpoint.`
+The orchestrator checks the run under `.orchestration/runs/` before starting workers.
+A fresh planner verifies detailed evidence when the old session is unavailable.
+Checkpoints are local and ignored by Git. A separate clone needs its own copy of the run files.
+
 Keep project-specific commands and facts in that project's own `AGENTS.md`. Review model
 availability and CLI options on each device before starting workers; this pack does not include
 credentials or guarantee access to a model.

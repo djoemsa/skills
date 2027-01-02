@@ -44,9 +44,13 @@ If no checkout can be found or verified, stop and ask for its path. Do not clone
 substitute another source without the user's authorization.
 
 Copy only selected complete skill folders into the project's `.agents/skills/<skill-name>/`.
-Never overwrite an existing destination. If a selected skill already exists, inspect it and keep
-the project version; report any difference for the user to resolve. Do not install these skills in
-another user's global directory from this workflow.
+Keep existing destinations by default. On an explicit upgrade request, compare only the
+requested installed skills with the verified checkout's committed main branch. Skip identical
+copies. Replace an older skill only if its complete file inventory and contents match a prior
+version in that repository's main history and there are no pending project edits to it.
+Preserve customized, unknown or linked destinations and report conflicts. Never replace run
+state, project instructions or unrelated skills during an upgrade. Keep all workflow skills
+project-local. Never install another pack skill globally.
 
 ## Record the project's choice
 
@@ -55,6 +59,14 @@ and add a short section that lists the selected project-local skills and when to
 plainly that direct work is the default. Only add an orchestration enablement rule when the user
 explicitly chose orchestration. Do not copy the global role/model table into project instructions
 unless the user asks; the orchestration skill owns those details.
+
+When enabling orchestration or upgrading an already enabled orchestration skill, add this
+startup rule once if absent. Preserve existing instructions and respect conflicting rules.
+Skip instruction changes for conflicted upgrades.
+
+> On a continuation or account switch, use the project codex-orchestration skill to discover
+> the matching run under .orchestration/runs/ and verify its checkpoint before starting work.
+> Assigned workers follow their brief and skip run discovery.
 
 Add local runtime folders such as `.orchestration/` or `.local/screenshots/` to Git's local
 exclude file or the project's existing ignore rules, following its conventions. Do not add
