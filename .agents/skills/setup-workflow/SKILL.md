@@ -47,7 +47,9 @@ Copy only selected complete skill folders into the project's `.agents/skills/<sk
 Keep existing destinations by default. On an explicit upgrade request, compare only the
 requested installed skills with the verified checkout's committed main branch. Skip identical
 copies. Replace an older skill only if its complete file inventory and contents match a prior
-version in that repository's main history and there are no pending project edits to it.
+version in that repository's main history. Protect staged and unstaged changes to tracked
+files. For wholly untracked or non-Git installs, an exact historical match suffices.
+Read replacement files from the same committed main revision used for comparison.
 Preserve customized, unknown or linked destinations and report conflicts. Never replace run
 state, project instructions or unrelated skills during an upgrade. Keep all workflow skills
 project-local. Never install another pack skill globally.

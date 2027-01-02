@@ -17,7 +17,10 @@ At orchestrator startup in an enabled project, inspect only task IDs, goals and 
 including a short "resume" prompt, use the named run or the single unambiguous match.
 Ask which task if ambiguous. If records are missing or damaged, reconcile surviving state
 and files before proceeding. Never create a replacement run for a resume request.
-Leave unrelated runs alone. Apply recovery below before direct work, retries or round one.
+Leave unrelated runs alone. Apply recovery only to the matching continuation or interruption.
+For a new request proceed directly to task routing. For a legacy run without a checkpoint,
+reconstruct a provisional handoff from state.json, status.md and verified checkout facts.
+Mark unknowns explicitly. Confirm ambiguous scope or phase before launching workers.
 
 ## Choose direct work or orchestration, then route skills
 
@@ -261,7 +264,10 @@ Keep the handoff usable even if the current account reaches its usage limit with
 6. Enforce phase before launching work. COMPLETE stops. PAUSED requires an explicit resume.
    BLOCKED requires verified resolution. Only ACTIVE advances within recorded authorization.
    For unknown or inconsistent phases, resolve the discrepancy first. A checkpoint grants
-   no new permissions. Recheck actual integration and push state before repeating either.
+   no new permissions. Record ACTIVE after authorized resumption or verified unblock unless
+   another stop condition applies. Recheck actual integration and push state before repeating
+   either. If the approved merge already landed, record it and reconcile any remaining authorized
+   steps without treating that merge itself as a new base requiring another review.
 7. Keep detailed recovery in the planner. Resume an accessible active planner under the 50%
    rule. Otherwise launch fresh Sol high with the checkpoint, pending step and paths to the
    active plan, history, latest valid handoff, reviews and evidence. Record its new UUID.
@@ -270,7 +276,10 @@ Keep the handoff usable even if the current account reaches its usage limit with
 8. Route any unprocessed complete review to that planner, including FAIL. Retry interrupted
    implementation or review in fresh sessions after reconciling prior attempts. Keep recovery
    material out of reviewer briefs. Reuse checks, PASS and DONE only with validated evidence
-   for the unchanged base, candidate and reviewed contents. Changes invalidate affected
+   for the unchanged base, candidate and reviewed contents. Before a pending merge, DONE must
+   belong to the active planner. A replacement planner must assess the valid review and issue
+   its own decision. Archive the previous decision and record the issuing planner in state.json.
+   Changes invalidate affected
    checks and approvals. Repeat checks, fresh review and planner decision before integration.
    Missing proof never counts as approval. Refresh the checkpoint after reconciliation.
 
